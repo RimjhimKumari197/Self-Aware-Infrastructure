@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Self-Aware Infrastructure Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔍 Self-Aware Infrastructure Monitoring</h1>
+            <div class="header-controls">
+                <button id="deployBtn" class="btn btn-primary">🚀 Deploy All Services</button>
+                <button id="chaosBtn" class="btn btn-chaos">🔥 Inject Chaos</button>
+                <button id="alertConfigBtn" class="btn btn-secondary">⚙️ Alert Settings</button>
+                <div class="status-indicator">
+                    <span id="connectionStatus" class="status-badge">Connecting...</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="main-dashboard-layout">
+            <!-- Left Side: Services and Dependency Map -->
+            <div class="main-content">
+                <!-- Services Grid -->
+                <section class="card services-section">
+                    <h2>📡 Microservices Status</h2>
+                    <div id="servicesGrid" class="services-grid">
+                        <!-- Service cards will be inserted here -->
+                    </div>
+                </section>
+
+                <!-- Dependency Map -->
+                <section class="card dependency-section">
+                    <h2>🔗 Microservice Dependency Map</h2>
+                    <div id="dependencyMap" class="dependency-map"></div>
+                </section>
+            </div>
+
+            <!-- Right Sidebar: Monitoring Boxes -->
+            <div class="sidebar-content">
+                <!-- Alerts Section -->
+                <section class="card alerts-section">
+                    <h2>🚨 Active Alerts</h2>
+                    <div id="alertsList" class="alerts-list">
+                        <div class="no-data">No active alerts</div>
+                    </div>
+                </section>
+
+                <!-- Anomalies -->
+                <section class="card anomalies-section">
+                    <h2>⚠️ Detected Anomalies</h2>
+                    <div id="anomaliesList" class="anomalies-list">
+                        <div class="no-data">No anomalies detected</div>
+                    </div>
+                </section>
+
+                <!-- Recovery Actions -->
+                <section class="card recovery-section">
+                    <h2>🔄 Recovery Actions</h2>
+                    <div id="recoveryActions" class="recovery-list">
+                        <div class="no-data">No recent recovery actions</div>
+                    </div>
+                </section>
+
+                <!-- Failure Time Alerts -->
+                <section class="card failure-alerts-section">
+                    <h2>⏱️ Failure Time Tracking</h2>
+                    <div id="failureStatusList" class="failure-status-list">
+                        <div class="no-data">No services currently failing</div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Configuration Modal -->
+    <div id="alertConfigModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>⚙️ Alert Configuration</h2>
+                <button class="modal-close" onclick="closeAlertConfigModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="alertConfigForm">
+                    <h3 class="form-section-title">Recipient Information</h3>
+                    <div class="form-group">
+                        <label for="recipientName">Recipient Name</label>
+                        <input type="text" id="recipientName" name="recipientName" placeholder="Enter recipient name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="recipientEmail">Recipient Email</label>
+                        <input type="email" id="recipientEmail" name="recipientEmail" placeholder="Enter recipient email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="recipientPhone">Recipient Phone</label>
+                        <input type="tel" id="recipientPhone" name="recipientPhone" placeholder="+1234567890 (E.164 format)">
+                        <small class="form-help">Include country code (e.g., +1 for US)</small>
+                    </div>
+                    
+                    <h3 class="form-section-title">Failure Time Threshold</h3>
+                    <div class="form-group">
+                        <label for="failureThreshold">Threshold Duration</label>
+                        <div class="threshold-input-group">
+                            <input type="number" id="failureThreshold" name="failureThreshold" min="0" step="1000" placeholder="Enter threshold" required>
+                            <select id="thresholdUnit" onchange="updateThresholdValue()">
+                                <option value="ms">Milliseconds</option>
+                                <option value="s">Seconds</option>
+                                <option value="m">Minutes</option>
+                            </select>
+                        </div>
+                        <small class="form-help">Alert will be sent when a service fails for longer than this duration</small>
+                    </div>
+
+                    <h3 class="form-section-title">Email Configuration</h3>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="emailEnabled" name="emailEnabled" onchange="toggleEmailConfig()">
+                            Enable Email Notifications
+                        </label>
+                    </div>
+                    <div id="emailConfigSection" style="display: none;">
+                        <div class="form-group">
+                            <label for="emailService">Email Service</label>
+                            <select id="emailService" name="emailService">
+                                <option value="gmail">Gmail</option>
+                                <option value="smtp">Custom SMTP</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="emailUser">Email Address / Username</label>
+                            <input type="email" id="emailUser" name="emailUser" placeholder="your-email@gmail.com">
+                        </div>
+                        <div class="form-group">
+                            <label for="emailPassword">App Password / Password</label>
+                            <input type="password" id="emailPassword" name="emailPassword" placeholder="Enter password or app password">
+                            <small class="form-help">For Gmail, use an App Password (not your regular password)</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="emailFrom">From Address (optional)</label>
+                            <input type="email" id="emailFrom" name="emailFrom" placeholder="alerts@yourcompany.com">
+                        </div>
+                    </div>
+
+                    <h3 class="form-section-title">SMS Configuration (Twilio)</h3>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="smsEnabled" name="smsEnabled" onchange="toggleSMSConfig()">
+                            Enable SMS Notifications
+                        </label>
+                    </div>
+                    <div id="smsConfigSection" style="display: none;">
+                        <div class="form-group">
+                            <label for="twilioAccountSid">Twilio Account SID</label>
+                            <input type="text" id="twilioAccountSid" name="twilioAccountSid" placeholder="ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+                        </div>
+                        <div class="form-group">
+                            <label for="twilioAuthToken">Twilio Auth Token</label>
+                            <input type="password" id="twilioAuthToken" name="twilioAuthToken" placeholder="Enter auth token">
+                        </div>
+                        <div class="form-group">
+                            <label for="twilioFromNumber">Twilio From Number</label>
+                            <input type="tel" id="twilioFromNumber" name="twilioFromNumber" placeholder="+1234567890">
+                            <small class="form-help">Your Twilio phone number in E.164 format</small>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Save Configuration</button>
+                        <button type="button" class="btn btn-secondary" onclick="closeAlertConfigModal()">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="dashboard.js"></script>
+</body>
+</html>
+
